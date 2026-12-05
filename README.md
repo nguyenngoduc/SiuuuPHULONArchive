@@ -45,14 +45,13 @@ Theo mặc định, `/admin` cho phép GitHub `nguyenngoduc` đăng nhập với
 Trước khi đẩy mã lên `main`, chạy [db/admin-access-requests.sql](db/admin-access-requests.sql), rồi chạy [db/admin-access-email.sql](db/admin-access-email.sql) trong **Neon → SQL Editor**. Chọn cùng branch và database đã chạy `db/admin-auth.sql`. Giữ Secret `DATABASE_URL` cho Production.
 
 - **GitHub**. Tại `/admin`, bấm **Đăng nhập với GitHub** và chọn đúng tài khoản muốn liên kết. Lần đầu xác thực thành công với một tài khoản chưa có quyền sẽ tạo một yêu cầu. Sau khi quản trị viên duyệt, bấm nút GitHub lần nữa với cùng tài khoản để vào kho.
-- **Username và mật khẩu**. Tại `/admin`, mở **Tạo tài khoản và gửi yêu cầu**, nhập tên, email nhận kết quả, mật khẩu và xác nhận. Sau khi được duyệt, đăng nhập bằng thông tin đã đăng ký. Hệ thống chỉ lưu hash của mật khẩu. Quản trị viên xác minh danh tính người gửi trước khi cấp quyền.
 - **Quản trị viên**. Đăng nhập bằng tài khoản GitHub trong `ARCHIVE_ADMIN_GITHUB_IDS` hoặc tài khoản mật khẩu được tạo trực tiếp trong Neon. Mở mục **Yêu cầu cấp quyền** rồi bấm **Duyệt** hoặc **Từ chối**. Tài khoản được duyệt có quyền quản trị kho. Quyền xét duyệt dành cho các tài khoản quản trị đã được chỉ định.
 
-Thông báo 72 giờ là thời gian dự kiến để quản trị viên xét duyệt. Quyền đăng nhập được cấp ngay khi quản trị viên bấm **Duyệt**.
+Thời gian xét duyệt dự kiến là 6–12 giờ. Quyền đăng nhập được cấp ngay khi quản trị viên bấm **Duyệt**.
 
 ### Email thông báo
 
-Project dùng [Resend](https://resend.com/docs/dashboard/domains/introduction) để thông báo yêu cầu mới cho quản trị viên và gửi kết quả duyệt hoặc từ chối cho người gửi. Với GitHub, email kết quả dùng địa chỉ đã xác minh được GitHub trả về sau khi người dùng đồng ý cấp quyền đọc email. Với tài khoản mật khẩu, kết quả gửi đến địa chỉ người dùng nhập trong form.
+Project dùng [Resend](https://resend.com/docs/dashboard/domains/introduction) để thông báo yêu cầu mới cho quản trị viên và gửi kết quả duyệt hoặc từ chối cho người gửi. Với GitHub, email kết quả dùng địa chỉ đã xác minh được GitHub trả về sau khi người dùng đồng ý cấp quyền đọc email.
 
 Xác minh tên miền gửi trong Resend, tạo API key có quyền gửi, rồi thêm các biến sau vào **Environment Variables → Production** của project Vercel.
 

@@ -17,10 +17,9 @@ function FileRow({ file, onView, onManage }: {
   const fileType = getFileType(file.name);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 bg-[#1a1a1a] hover:bg-[#222] transition-colors rounded-xl px-4 py-3 border border-zinc-800">
+    <div className="flex flex-wrap items-center gap-2 sm:gap-3 bg-[#1a1a1a] hover:bg-[#222] transition-colors rounded-xl px-3 py-3 sm:px-4 border border-zinc-800">
       <div
-        className="relative flex-shrink-0 rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center"
-        style={{ width: 72, height: 72 }}
+        className="relative size-14 shrink-0 sm:size-[72px] rounded-lg overflow-hidden bg-zinc-800 flex items-center justify-center"
       >
         <MediaThumbnail file={file} />
       </div>
@@ -34,7 +33,7 @@ function FileRow({ file, onView, onManage }: {
         </p>
       </div>
 
-      <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>a]:inline-flex [&>a]:items-center [&>*]:min-h-11">
         <button
           type="button"
           onClick={onView}
@@ -175,10 +174,10 @@ export default function Archive({
 
   return (
     <div className="min-h-screen bg-black text-white font-sans">
-      <div className="max-w-5xl mx-auto px-6 py-10">
-        <div ref={headerRef} className="mb-8 flex items-start justify-between">
+      <div className="max-w-5xl mx-auto px-3 py-6 sm:px-6 sm:py-10">
+        <div ref={headerRef} className="mb-5 flex flex-col items-start gap-4 sm:mb-8 sm:flex-row sm:justify-between">
           <div>
-            <h1 className="text-4xl font-bold tracking-tight">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               SiuuuPHULON Archive
             </h1>
             <p className="mt-2 text-zinc-400 text-base">
@@ -188,14 +187,14 @@ export default function Archive({
 
           <button
             onClick={() => setSearchOpen(true)}
-            className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg text-sm text-zinc-300 font-medium transition-colors flex items-center gap-2"
+            className="min-h-11 shrink-0 whitespace-nowrap px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg text-sm text-zinc-300 font-medium transition-colors flex items-center gap-2"
           >
             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
             </svg>
             <span>Tìm kiếm</span>
-            <span className="text-xs text-zinc-600">/</span>
+            <span className="hidden text-xs text-zinc-400 sm:inline">/</span>
           </button>
         </div>
 
@@ -222,9 +221,9 @@ export default function Archive({
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <p className="text-zinc-400 text-xs uppercase tracking-widest font-semibold">{catalog.length} tệp</p>
-              <label className="flex items-center gap-2 text-sm text-zinc-300">
+              <label className="flex max-w-full items-center gap-2 text-sm text-zinc-300">
                 Sắp xếp
-                <select className="rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-white" value={sort}
+                <select className="min-h-11 min-w-0 rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-base text-white sm:text-sm" value={sort}
                   onChange={(event) => setSort(event.target.value as ArchiveSort)}>
                   <option value="name-asc">Tên A–Z</option>
                   <option value="name-desc">Tên Z–A</option>

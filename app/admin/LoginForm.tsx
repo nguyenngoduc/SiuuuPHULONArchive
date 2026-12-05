@@ -37,7 +37,7 @@ export function LoginForm({ provider, className, children }: {
       </button>
       {github && (
         <p id="github-login-note" className="text-sm text-zinc-400">
-          Dùng đúng tài khoản GitHub bạn muốn liên kết. Nếu chưa có quyền, hệ thống sẽ gửi yêu cầu để quản trị viên xét duyệt trong vòng 72 giờ.
+          Nếu tài khoản GitHub chưa có quyền, hệ thống sẽ gửi yêu cầu cấp quyền sau khi xác thực. Thời gian xét duyệt dự kiến là 6–12 giờ.
         </p>
       )}
       {pending && (
