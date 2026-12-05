@@ -52,6 +52,7 @@ export function MediaPreview({ file, onClose }: { file: ArchiveFile; onClose: ()
   function close() {
     image.current?.removeAttribute("src");
     stopPreviewVideo(video.current);
+    dialog.current?.close();
     onClose();
   }
 
@@ -83,90 +84,92 @@ export function MediaPreview({ file, onClose }: { file: ArchiveFile; onClose: ()
       ref={dialog}
       aria-labelledby="preview-title"
       onCancel={(event) => { event.preventDefault(); close(); }}
-      className="m-auto w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] max-w-4xl overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-900 p-3 sm:p-4 text-white backdrop:bg-black/80"
+      className="glass-modal-overlay is-active ui-dialog ui-media-dialog"
     >
-      <header className="mb-3 grid min-w-0 gap-2">
-        <h2 id="preview-title" className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium sm:text-base">{file.name}</h2>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          {type === "image" && (
-            <a href={file.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded bg-zinc-700 px-3 py-2">
-              Mở ảnh trong tab mới
-            </a>
-          )}
-          {type === "video" && (
-            <select
-              aria-label="Trình phát video"
-              value={selected}
-              onChange={(event) => selectPlayer(event.target.value === "native" ? "native" : "videojs")}
-              className="min-h-11 min-w-0 max-w-full rounded border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-white"
-            >
-              <option value="videojs" disabled={cdn === "failed"}>Video.js</option>
-              <option value="native">Trình phát trình duyệt</option>
-            </select>
-          )}
-          <a href={file.downloadUrl ?? file.url} download={file.name} className="inline-flex min-h-11 items-center rounded bg-green-700 px-3 py-2">Tải xuống</a>
-          <button type="button" onClick={close} className="inline-flex min-h-11 items-center rounded bg-zinc-700 px-3 py-2">Đóng</button>
-        </div>
-      </header>
-
-      {type === "image" && (
-        <div className="relative grid min-h-24 place-items-center overflow-hidden bg-black">
-          {file.thumbnail && status !== "ready" && (
-            <div
-              className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-50"
-              style={{ backgroundImage: `url("${file.thumbnail}")` }}
-            />
-          )}
-          {/* The native element lets close() cancel the original request without buffering it in JavaScript. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            ref={image}
-            src={file.url}
-            alt={file.name}
-            decoding="async"
-            onLoad={() => setStatus("ready")}
-            onError={() => setStatus("error")}
-            className={`relative max-h-[65dvh] w-full object-contain ${status === "ready" ? "" : "invisible"}`}
-          />
-          {status === "loading" && <p role="status" className="absolute">Đang tải ảnh…</p>}
-        </div>
-      )}
-      {type === "video" && (
-        <>
-          {loading && (
-            <Script
-              src={videoJsUrl}
-              type="module"
-              onReady={() => {
-                const registered = customElements.get("video-player") && customElements.get("video-neutral-skin");
-                setCdn((state) => state === "failed" ? state : registered ? "ready" : "failed");
-              }}
-              onError={() => setCdn("failed")}
-            />
-          )}
-          <div className="aspect-video max-h-[65dvh] overflow-hidden rounded-lg bg-black">
-            {loading ? (
-              <div
-                className="grid h-full place-items-center bg-contain bg-center bg-no-repeat"
-                style={{ backgroundImage: file.thumbnail ? `url("${file.thumbnail}")` : undefined }}
+      <div className="glass-modal ui-dialog-panel p-3 sm:p-5">
+        <header className="mb-3 grid min-w-0 gap-2">
+          <h2 id="preview-title" className="min-w-0 [overflow-wrap:anywhere] text-sm font-medium sm:text-base">{file.name}</h2>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            {type === "image" && (
+              <a href={file.url} target="_blank" rel="noopener noreferrer" className="glass-btn glass-btn--tertiary glass-btn--sm glass-btn--auto">
+                Mở ảnh trong tab mới
+              </a>
+            )}
+            {type === "video" && (
+              <select
+                aria-label="Trình phát video"
+                value={selected}
+                onChange={(event) => selectPlayer(event.target.value === "native" ? "native" : "videojs")}
+                className="glass-select w-auto min-w-0 max-w-full text-sm"
               >
-                <p role="status" className="rounded bg-black/80 px-3 py-2 text-sm">Đang tải trình phát…</p>
-              </div>
-            ) : modern ? createElement(
-              "video-player",
-              { poster: file.thumbnail },
-              createElement("video-neutral-skin", { className: "h-full w-full" }, media),
-            ) : media}
+                <option value="videojs" disabled={cdn === "failed"}>Video.js</option>
+                <option value="native">Trình phát trình duyệt</option>
+              </select>
+            )}
+            <a href={file.downloadUrl ?? file.url} download={file.name} className="glass-btn glass-btn--primary glass-btn--sm glass-btn--auto ui-success">Tải xuống</a>
+            <button type="button" onClick={close} className="glass-btn glass-btn--tertiary glass-btn--sm glass-btn--auto">Đóng</button>
           </div>
-          {cdn === "failed" && (
-            <p role="status" className="mt-2 text-sm text-zinc-400">
-              Không tải được Video.js. Đang dùng trình phát trình duyệt.
-            </p>
-          )}
-        </>
-      )}
-      {error && <p role="alert" className="mt-3">Không thể xem tệp này. Bạn vẫn có thể thử tải xuống.</p>}
-      {type === "other" && <p>Tải tệp xuống để mở trên thiết bị của bạn.</p>}
+        </header>
+
+        {type === "image" && (
+          <div className="relative grid min-h-24 place-items-center overflow-hidden rounded-xl bg-black">
+            {file.thumbnail && status !== "ready" && (
+              <div
+                className="absolute inset-0 bg-contain bg-center bg-no-repeat opacity-50"
+                style={{ backgroundImage: `url("${file.thumbnail}")` }}
+              />
+            )}
+            {/* The native element lets close() cancel the original request without buffering it in JavaScript. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={image}
+              src={file.url}
+              alt={file.name}
+              decoding="async"
+              onLoad={() => setStatus("ready")}
+              onError={() => setStatus("error")}
+              className={`relative max-h-[65dvh] w-full object-contain ${status === "ready" ? "" : "invisible"}`}
+            />
+            {status === "loading" && <p role="status" className="absolute rounded bg-black/75 px-3 py-2 text-sm text-white">Đang tải ảnh…</p>}
+          </div>
+        )}
+        {type === "video" && (
+          <>
+            {loading && (
+              <Script
+                src={videoJsUrl}
+                type="module"
+                onReady={() => {
+                  const registered = customElements.get("video-player") && customElements.get("video-neutral-skin");
+                  setCdn((state) => state === "failed" ? state : registered ? "ready" : "failed");
+                }}
+                onError={() => setCdn("failed")}
+              />
+            )}
+            <div className="aspect-video max-h-[65dvh] overflow-hidden rounded-lg bg-black">
+              {loading ? (
+                <div
+                  className="grid h-full place-items-center bg-contain bg-center bg-no-repeat"
+                  style={{ backgroundImage: file.thumbnail ? `url("${file.thumbnail}")` : undefined }}
+                >
+                  <p role="status" className="rounded bg-black/80 px-3 py-2 text-sm text-white">Đang tải trình phát…</p>
+                </div>
+              ) : modern ? createElement(
+                "video-player",
+                { poster: file.thumbnail },
+                createElement("video-neutral-skin", { className: "h-full w-full" }, media),
+              ) : media}
+            </div>
+            {cdn === "failed" && (
+              <p role="status" className="mt-2 text-sm text-muted">
+                Không tải được Video.js. Đang dùng trình phát trình duyệt.
+              </p>
+            )}
+          </>
+        )}
+        {error && <p role="alert" className="mt-3 text-sm text-danger">Không thể xem tệp này. Bạn vẫn có thể thử tải xuống.</p>}
+        {type === "other" && <p>Tải tệp xuống để mở trên thiết bị của bạn.</p>}
+      </div>
     </dialog>
   );
 }

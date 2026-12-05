@@ -23,6 +23,7 @@ export async function GET() {
         if (entry.name) {
           files.push({
             name: entry.name,
+            folder: entry.folder,
             sha: entry.id,
             size: blob.size,
             date: blob.uploadedAt.toISOString(),

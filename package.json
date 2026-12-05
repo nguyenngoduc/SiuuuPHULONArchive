@@ -11,6 +11,7 @@
     "admin:hash": "node scripts/hash-admin-password.mjs"
   },
   "dependencies": {
+    "@jungherz-de/glasskit": "1.44.0",
     "@neondatabase/serverless": "^1.2.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",

@@ -7,7 +7,31 @@ export type ArchiveFile = {
   thumbnail?: string;
   date?: string;
   blobPath?: string;
+  folder?: string;
 };
+
+export const maxArchiveFolderLength = 60;
+
+export function validArchiveFolder(folder: unknown): folder is string {
+  return typeof folder === "string" && folder.length <= maxArchiveFolderLength
+    && folder === folder.trim() && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]*$/u.test(folder);
+}
+
+export function archivePath(name: string, folder?: string) {
+  return folder ? `${folder}/${name}` : name;
+}
+
+export function parseArchivePath(path: string) {
+  const parts = path.split("/");
+  if (parts.length > 2 || (parts.length === 2 && !validArchiveFolder(parts[0]))) return;
+  const name = parts[parts.length - 1];
+  if (!name || name === "." || name === ".." || /[\\\u0000-\u001f\u007f]/u.test(name)) return;
+  return { name, folder: parts.length === 2 ? parts[0] : undefined };
+}
+
+export function encodeArchivePath(path: string) {
+  return path.split("/").map(encodeURIComponent).join("/");
+}
 
 export type ArchiveSort = "date-desc" | "date-asc" | "size-desc" | "size-asc" | "name-asc" | "name-desc";
 

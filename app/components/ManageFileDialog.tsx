@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { ArchiveFile } from "@/lib/archive";
+import { maxArchiveFolderLength, validArchiveFolder, type ArchiveFile } from "@/lib/archive";
 
 export function ManageFileDialog({ file, action, onClose, onSaved }: {
   file: ArchiveFile;
-  action: "rename" | "delete";
+  action: "rename" | "move" | "delete";
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -13,6 +13,10 @@ export function ManageFileDialog({ file, action, onClose, onSaved }: {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const renaming = action === "rename";
+  const moving = action === "move";
+  const deleting = action === "delete";
+  const titles = { rename: "Đổi tên tệp", move: "Chuyển thư mục", delete: "Xóa tệp" };
+  const labels = { rename: "Lưu tên", move: "Chuyển tệp", delete: "Xóa tệp" };
 
   useEffect(() => {
     const element = dialog.current;
@@ -20,12 +24,23 @@ export function ManageFileDialog({ file, action, onClose, onSaved }: {
     return () => element?.close();
   }, []);
 
+  function close() {
+    dialog.current?.close();
+    onClose();
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const newName = renaming ? String(new FormData(event.currentTarget).get("name") ?? "").trim() : undefined;
-    if (newName === file.name) {
-      onClose();
+    const data = new FormData(event.currentTarget);
+    const newName = renaming ? String(data.get("name") ?? "").trim() : undefined;
+    const newFolder = moving ? String(data.get("folder") ?? "").trim().normalize("NFC") : undefined;
+    if (newFolder && !validArchiveFolder(newFolder)) {
+      setError("Tên thư mục tối đa 60 ký tự, bắt đầu bằng chữ hoặc số, có thể dùng khoảng trắng, gạch ngang và gạch dưới.");
+      return;
+    }
+    if (newName === file.name || newFolder === (file.folder ?? "")) {
+      close();
       return;
     }
     setPending(true);
@@ -36,7 +51,7 @@ export function ManageFileDialog({ file, action, onClose, onSaved }: {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action, source: file.blobPath ? "blob" : "github", name: file.name,
-          sha: file.sha, blobPath: file.blobPath, newName,
+          sha: file.sha, blobPath: file.blobPath, folder: file.folder, newName, newFolder,
         }),
       });
       if (!response.ok) {
@@ -44,6 +59,7 @@ export function ManageFileDialog({ file, action, onClose, onSaved }: {
         setError(body?.error ?? "Không thể cập nhật tệp.");
         return;
       }
+      dialog.current?.close();
       onSaved();
     } catch {
       setError("Mất kết nối. Hãy tải lại danh sách để kiểm tra kết quả.");
@@ -58,31 +74,44 @@ export function ManageFileDialog({ file, action, onClose, onSaved }: {
       aria-labelledby="manage-file-title"
       onCancel={(event) => {
         event.preventDefault();
-        if (!pending) onClose();
+        if (!pending) close();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-zinc-700 bg-zinc-900 p-5 text-white backdrop:bg-black/80"
+      className="glass-modal-overlay is-active ui-dialog ui-manage-dialog"
     >
-      <h2 id="manage-file-title" className="text-lg font-semibold">{renaming ? "Đổi tên tệp" : "Xóa tệp"}</h2>
-      <form onSubmit={save} className="mt-4">
-        {renaming ? (
-          <label className="block text-sm">
-            Tên mới (giữ nguyên đuôi tệp)
-            <input
-              name="name" defaultValue={file.name} required maxLength={180} autoFocus disabled={pending}
-              className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-800 p-2"
-            />
-          </label>
-        ) : <p className="break-all text-sm text-zinc-300">Xóa “{file.name}” khỏi kho công khai?</p>}
-        {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" autoFocus={!renaming} disabled={pending} onClick={onClose} className="rounded-lg bg-zinc-700 px-4 py-2">
-            Hủy
-          </button>
-          <button disabled={pending} className={`rounded-lg px-4 py-2 disabled:opacity-50 ${renaming ? "bg-blue-700" : "bg-red-700"}`}>
-            {pending ? "Đang xử lý…" : renaming ? "Lưu tên" : "Xóa tệp"}
-          </button>
-        </div>
-      </form>
+      <div className="glass-modal ui-dialog-panel p-4 sm:p-5">
+        <h2 id="manage-file-title" className="text-lg font-semibold">{titles[action]}</h2>
+        <form onSubmit={save} className="mt-4">
+          {renaming ? (
+            <label className="glass-input-group">
+              <span className="glass-label">Tên mới (giữ nguyên đuôi tệp)</span>
+              <input
+                name="name" defaultValue={file.name} required maxLength={180} autoFocus disabled={pending}
+                className="glass-input"
+              />
+            </label>
+          ) : moving ? (
+            <>
+              <p className="mb-3 [overflow-wrap:anywhere] text-sm text-muted">{file.name}</p>
+              <label className="glass-input-group">
+                <span className="glass-label">Thư mục đích</span>
+                <input name="folder" list="archive-folder-options" defaultValue={file.folder}
+                  maxLength={maxArchiveFolderLength} autoFocus disabled={pending}
+                  className="glass-input" />
+              </label>
+              <p className="mt-2 text-sm text-muted">Chọn thư mục có sẵn hoặc nhập tên mới. Để trống để đưa tệp về mục Chưa phân loại.</p>
+            </>
+          ) : <p className="break-all text-sm text-muted">Xóa “{file.name}” khỏi kho công khai?</p>}
+          {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <button type="button" autoFocus={deleting} disabled={pending} onClick={close} className="glass-btn glass-btn--tertiary glass-btn--sm glass-btn--auto">
+              Hủy
+            </button>
+            <button disabled={pending} className={`glass-btn glass-btn--primary glass-btn--sm glass-btn--auto ${deleting ? "ui-destructive" : ""}`}>
+              {pending ? "Đang xử lý…" : labels[action]}
+            </button>
+          </div>
+        </form>
+      </div>
     </dialog>
   );
 }

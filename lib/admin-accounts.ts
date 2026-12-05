@@ -2,13 +2,13 @@ import { createHmac } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import { verifyAdminPassword } from "./admin-password.mjs";
 
-function normalizeAdminUsername(username: unknown) {
+export function normalizeAdminUsername(username: unknown) {
   if (typeof username !== "string") return;
   const login = username.trim().toLowerCase();
   return /^[a-z0-9][a-z0-9_.-]{2,39}$/u.test(login) ? login : undefined;
 }
 
-async function allowAdminAttempt(request: Request) {
+export async function allowAdminAttempt(request: Request, purpose: "login" | "registration") {
   const connection = process.env.DATABASE_URL;
   const secret = process.env.AUTH_SECRET;
   if (!connection || !secret) return false;
@@ -18,7 +18,8 @@ async function allowAdminAttempt(request: Request) {
   const ip = process.env.VERCEL === "1"
     ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim()
     : undefined;
-  const bucket = createHmac("sha256", secret).update(`login:${ip ?? "unknown"}`).digest("hex");
+  const bucket = createHmac("sha256", secret).update(`${purpose}:${ip ?? "unknown"}`).digest("hex");
+  const limit = purpose === "registration" ? 5 : 12;
   const allowed = await sql`
     WITH cleanup AS (
       DELETE FROM archive_auth.login_limits WHERE expires_at <= now() AND bucket <> ${bucket}
@@ -28,7 +29,7 @@ async function allowAdminAttempt(request: Request) {
     ON CONFLICT (bucket) DO UPDATE
       SET attempts = CASE WHEN limits.expires_at <= now() THEN 1 ELSE limits.attempts + 1 END,
           expires_at = CASE WHEN limits.expires_at <= now() THEN EXCLUDED.expires_at ELSE limits.expires_at END
-      WHERE limits.expires_at <= now() OR limits.attempts < 12
+      WHERE limits.expires_at <= now() OR limits.attempts < ${limit}
     RETURNING attempts
   `;
   return allowed.length > 0;
@@ -38,7 +39,7 @@ export async function authenticateAdmin(username: unknown, password: unknown, re
   const connection = process.env.DATABASE_URL;
   const login = normalizeAdminUsername(username);
   if (!connection || !login || typeof password !== "string" || !password || Buffer.byteLength(password) > 256) return null;
-  if (!(await allowAdminAttempt(request))) return null;
+  if (!(await allowAdminAttempt(request, "login"))) return null;
 
   const sql = neon(connection);
   const [user] = await sql`

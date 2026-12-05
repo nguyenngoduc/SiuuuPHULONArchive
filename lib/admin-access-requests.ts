@@ -34,6 +34,18 @@ export async function requestGitHubAccess(id: string, username: string, email?: 
   return typeof created?.id === "string" ? created.id : undefined;
 }
 
+export async function requestPasswordAccess(username: string, hash: string, email: string) {
+  const sql = database();
+  const [created] = await sql`
+    INSERT INTO archive_auth.access_requests (provider, identity, username, password_hash, email)
+    SELECT 'credentials', ${username}, ${username}, ${hash}, ${email}
+    WHERE NOT EXISTS (SELECT 1 FROM archive_auth.admin_users WHERE username = ${username})
+    ON CONFLICT (provider, identity) DO NOTHING
+    RETURNING id
+  `;
+  return typeof created?.id === "string" ? created.id : undefined;
+}
+
 export async function isPasswordApprover(id: string) {
   const sql = database();
   const rows = await sql`SELECT 1 FROM archive_auth.admin_users WHERE id = ${id} AND enabled AND can_approve`;

@@ -1,7 +1,7 @@
 import { BlobNotFoundError, BlobPreconditionFailedError, del, head, rename } from "@vercel/blob";
 import { verifyAdminRequest } from "@/auth";
-import { gitShaPattern } from "@/lib/archive";
-import { parseUploadPath } from "@/lib/archive-upload";
+import { archivePath, gitShaPattern, validArchiveFolder } from "@/lib/archive";
+import { parseUploadPath, uploadPath } from "@/lib/archive-upload";
 import { getArchiveRevision, GitHubArchiveError, githubArchive } from "@/lib/github-archive";
 
 function validFileName(value: unknown): value is string {
@@ -9,7 +9,7 @@ function validFileName(value: unknown): value is string {
     && value !== "." && value !== ".." && !/[\/\\\u0000-\u001f\u007f]/u.test(value);
 }
 
-async function changeGitHubFile(name: string, sha: string, newName: string | undefined, token: string) {
+async function changeGitHubFile(sourcePath: string, sha: string, destinationPath: string | undefined, token: string) {
   const { revision, treeSha } = await getArchiveRevision(token);
   const { tree, truncated } = await githubArchive<{
     truncated: boolean;
@@ -17,15 +17,16 @@ async function changeGitHubFile(name: string, sha: string, newName: string | und
   }>(`git/trees/${treeSha}?recursive=1`, { token });
   if (truncated) throw new Error("GitHub tree was truncated");
 
-  const path = `public/files/${name}`;
+  const path = `public/files/${sourcePath}`;
   const file = tree.find((entry) => entry.path === path && entry.type === "blob" && /^100[0-7]{3}$/.test(entry.mode));
   if (!file || file.sha !== sha) throw new GitHubArchiveError(409);
   const changes: { path: string; type: string; mode: string; sha: string | null }[] = [
     { path, type: "blob", mode: file.mode, sha: null },
   ];
-  if (newName) {
-    const destination = `public/files/${newName}`;
-    if (tree.some((entry) => entry.path === destination)) throw new GitHubArchiveError(409);
+  if (destinationPath) {
+    const destination = `public/files/${destinationPath}`;
+    if (tree.some((entry) => entry.path === destination
+      || (entry.type !== "tree" && destination.startsWith(`${entry.path}/`)))) throw new GitHubArchiveError(409);
     changes.push({ path: destination, type: "blob", mode: file.mode, sha });
   }
 
@@ -38,7 +39,7 @@ async function changeGitHubFile(name: string, sha: string, newName: string | und
     body: {
       tree: nextTree.sha,
       parents: [revision],
-      message: newName ? `Rename archive file: ${name} → ${newName}` : `Delete archive file: ${name}`,
+      message: destinationPath ? `Move archive file: ${sourcePath} → ${destinationPath}` : `Delete archive file: ${sourcePath}`,
     },
   });
   await githubArchive("git/refs/heads/main", {
@@ -50,28 +51,35 @@ export async function POST(request: Request) {
   const denied = await verifyAdminRequest(request);
   if (denied) return denied;
   const input = await request.json().catch(() => null);
-  const { action, source, name, sha, blobPath } = input ?? {};
+  const { action, source, name, sha, blobPath, folder, newFolder } = input ?? {};
   const newName = typeof input?.newName === "string" ? input.newName.trim() : undefined;
-  if ((action !== "rename" && action !== "delete") || !validFileName(name)
+  if ((action !== "rename" && action !== "delete" && action !== "move") || !validFileName(name)
     || (action === "rename" && (!validFileName(newName) || newName === name))
-    || (action === "delete" && newName !== undefined)) {
+    || (folder !== undefined && !validArchiveFolder(folder))
+    || (action === "move" && (typeof newFolder !== "string"
+      || (newFolder !== "" && !validArchiveFolder(newFolder)) || newFolder === (folder ?? "")))
+    || (action !== "move" && newFolder !== undefined)
+    || (action !== "rename" && newName !== undefined)) {
     return Response.json({ error: "Yêu cầu hoặc tên tệp không hợp lệ." }, { status: 400 });
   }
   if (newName && (name.match(/\.[^.]+$/)?.[0].toLowerCase() ?? "") !== (newName.match(/\.[^.]+$/)?.[0].toLowerCase() ?? "")) {
     return Response.json({ error: "Giữ nguyên phần mở rộng của tệp khi đổi tên." }, { status: 400 });
   }
 
+  const destinationFolder = action === "move" ? newFolder || undefined : folder;
+  const destinationName = action === "delete" ? undefined : newName ?? name;
+
   try {
     if (source === "blob") {
       const file = typeof blobPath === "string" && parseUploadPath(blobPath);
-      if (!file || file.name !== name) {
+      if (!file || file.name !== name || file.folder !== folder) {
         return Response.json({ error: "Đường dẫn tệp không hợp lệ." }, { status: 400 });
       }
       const current = await head(blobPath);
-      if (newName) {
-        const destination = `archive/${file.id}/original/${newName}`;
+      if (destinationName) {
+        const destination = uploadPath(file.id, destinationName, destinationFolder);
         await rename(current.url, destination, {
-          access: "public", addRandomSuffix: false, allowOverwrite: false, contentType: file.contentType,
+          access: "public", addRandomSuffix: false, allowOverwrite: false, contentType: file.contentType, ifMatch: current.etag,
         });
       } else {
         await del(current.url, { ifMatch: current.etag });
@@ -84,7 +92,8 @@ export async function POST(request: Request) {
       if (!token) {
         return Response.json({ error: "Chưa cấu hình quyền sửa tệp GitHub." }, { status: 403 });
       }
-      await changeGitHubFile(name, sha, newName, token);
+      await changeGitHubFile(archivePath(name, folder), sha,
+        destinationName ? archivePath(destinationName, destinationFolder) : undefined, token);
     } else {
       return Response.json({ error: "Nguồn tệp không hợp lệ." }, { status: 400 });
     }

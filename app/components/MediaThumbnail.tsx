@@ -6,7 +6,7 @@ export function MediaThumbnail({ file }: { file: ArchiveFile }) {
     return <Image src={file.thumbnail} alt="" unoptimized fill loading="lazy" className="object-cover" />;
   }
   return (
-    <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-zinc-400 text-xs">
+    <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-muted text-xs">
       {getFileType(file.name) === "video" ? "▶" : file.name.split(".").pop()?.toUpperCase()}
     </span>
   );

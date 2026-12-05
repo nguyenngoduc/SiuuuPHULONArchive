@@ -28,3 +28,12 @@
   0%, 50% { transform: translate(-50%, 0%) scale(1); }
   100% { transform: translate(-50%, -100%) scale(0); }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .loader::before {
+    animation: none;
+    transform: translate(-50%, 0) scale(0.55);
+  }
+
+  .loader::after { display: none; }
+}

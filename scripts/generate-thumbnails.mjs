@@ -8,9 +8,9 @@ const files = resolve("public/files");
 const thumbnails = resolve("public/thumbnails");
 await mkdir(thumbnails, { recursive: true });
 
-for (const entry of await readdir(files, { withFileTypes: true })) {
+for (const entry of await readdir(files, { withFileTypes: true, recursive: true })) {
   if (!entry.isFile() || !/\.(avif|gif|jpe?g|png|webp|mp4|m4v|mov|webm|avi|mkv)$/i.test(entry.name)) continue;
-  const input = resolve(files, entry.name);
+  const input = resolve(entry.parentPath, entry.name);
   const { size } = await stat(input);
   const hash = createHash("sha1").update(`blob ${size}\0`);
   for await (const chunk of createReadStream(input)) hash.update(chunk);

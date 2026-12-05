@@ -26,7 +26,9 @@ Mở `/admin` và đăng nhập bằng tên đăng nhập và mật khẩu quả
 
 Project Vercel cần một Blob Store loại Public và các biến Production `BLOB_READ_WRITE_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_SECRET`. Đặt URL callback của GitHub OAuth App thành `https://phulon-archive.vercel.app/api/auth/callback/github` khi dùng tên miền chính của dự án. Giữ giá trị các biến bí mật trong Vercel.
 
-Admin có thể đổi tên và xóa tệp Blob. Để bật hai thao tác này cho tệp cũ trong `public/files`, tạo một GitHub fine-grained personal access token chỉ cấp cho repo `nguyenngoduc/SiuuuPHULONArchive` với quyền **Contents: Read and write**. Lưu token dưới dạng biến Secret `ARCHIVE_GITHUB_TOKEN` trong môi trường Production của Vercel rồi triển khai lại. Thao tác với tệp GitHub tạo commit trên `main`, vì vậy tài khoản cấp token cần được phép ghi vào nhánh này.
+Khi tải lên trong Admin, chọn hoặc nhập thư mục đích để áp dụng cho cả đợt tải. Với tệp có sẵn, bấm **Chuyển thư mục** rồi chọn thư mục có sẵn hoặc nhập tên mới. Để trống để đưa tệp về **Chưa phân loại**. Thư mục xuất hiện trong bộ lọc của kho khi có tệp. Việc chuyển thư mục thay đổi đường dẫn tệp.
+
+Admin có thể đổi tên, chuyển thư mục và xóa tệp Blob. Để bật các thao tác này cho tệp cũ trong `public/files`, tạo một GitHub fine-grained personal access token chỉ cấp cho repo `nguyenngoduc/SiuuuPHULONArchive` với quyền **Contents: Read and write**. Lưu token dưới dạng biến Secret `ARCHIVE_GITHUB_TOKEN` trong môi trường Production của Vercel rồi triển khai lại. Thao tác với tệp GitHub tạo commit trên `main`, vì vậy tài khoản cấp token cần được phép ghi vào nhánh này.
 
 Danh sách dùng ngày tải lên do Blob ghi nhận hoặc ngày commit sửa tệp trong GitHub. Các mục chưa lấy được ngày vẫn có thể xem và tải, đồng thời xuất hiện cuối khi sắp xếp theo ngày.
 
@@ -45,13 +47,14 @@ Theo mặc định, `/admin` cho phép GitHub `nguyenngoduc` đăng nhập với
 Trước khi đẩy mã lên `main`, chạy [db/admin-access-requests.sql](db/admin-access-requests.sql), rồi chạy [db/admin-access-email.sql](db/admin-access-email.sql) trong **Neon → SQL Editor**. Chọn cùng branch và database đã chạy `db/admin-auth.sql`. Giữ Secret `DATABASE_URL` cho Production.
 
 - **GitHub**. Tại `/admin`, bấm **Đăng nhập với GitHub** và chọn đúng tài khoản muốn liên kết. Lần đầu xác thực thành công với một tài khoản chưa có quyền sẽ tạo một yêu cầu. Sau khi quản trị viên duyệt, bấm nút GitHub lần nữa với cùng tài khoản để vào kho.
+- **Tên đăng nhập và mật khẩu**. Tại `/admin`, mở **Tạo tài khoản và gửi yêu cầu**, nhập tên đăng nhập, email và mật khẩu. Thời gian xét duyệt dự kiến là 24 giờ. Sau khi được duyệt, đăng nhập bằng thông tin đã đăng ký.
 - **Quản trị viên**. Đăng nhập bằng tài khoản GitHub trong `ARCHIVE_ADMIN_GITHUB_IDS` hoặc tài khoản mật khẩu được tạo trực tiếp trong Neon. Mở mục **Yêu cầu cấp quyền** rồi bấm **Duyệt** hoặc **Từ chối**. Tài khoản được duyệt có quyền quản trị kho. Quyền xét duyệt dành cho các tài khoản quản trị đã được chỉ định.
 
-Thời gian xét duyệt dự kiến là 6–12 giờ. Quyền đăng nhập được cấp ngay khi quản trị viên bấm **Duyệt**.
+Với GitHub, thời gian xét duyệt dự kiến là 6–12 giờ. Quyền đăng nhập được cấp ngay khi quản trị viên bấm **Duyệt**.
 
 ### Email thông báo
 
-Project dùng [Resend](https://resend.com/docs/dashboard/domains/introduction) để thông báo yêu cầu mới cho quản trị viên và gửi kết quả duyệt hoặc từ chối cho người gửi. Với GitHub, email kết quả dùng địa chỉ đã xác minh được GitHub trả về sau khi người dùng đồng ý cấp quyền đọc email.
+Project dùng [Resend](https://resend.com/docs/dashboard/domains/introduction) để thông báo yêu cầu mới cho quản trị viên và gửi kết quả duyệt hoặc từ chối cho người gửi. Với GitHub, email kết quả dùng địa chỉ đã xác minh được GitHub trả về sau khi người dùng đồng ý cấp quyền đọc email. Với yêu cầu bằng tên đăng nhập, kết quả được gửi tới email trong biểu mẫu.
 
 Xác minh tên miền gửi trong Resend, tạo API key có quyền gửi, rồi thêm các biến sau vào **Environment Variables → Production** của project Vercel.
 

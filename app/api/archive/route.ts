@@ -1,4 +1,4 @@
-import { archiveRepository, type ArchiveFile } from "@/lib/archive";
+import { archivePath, archiveRepository, encodeArchivePath, parseArchivePath, type ArchiveFile } from "@/lib/archive";
 import { bundledArchiveDate, getArchiveRevision, githubArchive } from "@/lib/github-archive";
 
 export async function GET() {
@@ -13,15 +13,16 @@ export async function GET() {
     const paths = new Set(snapshot.tree.filter((entry) => entry.type === "blob").map((entry) => entry.path));
     const files: ArchiveFile[] = snapshot.tree.flatMap((entry) => {
       if (entry.type !== "blob" || !entry.path.startsWith("public/files/")) return [];
-      const name = entry.path.slice("public/files/".length);
-      if (!name || name.includes("/")) return [];
+      const path = entry.path.slice("public/files/".length);
+      const file = parseArchivePath(path);
+      if (!file) return [];
       const thumbnail = `public/thumbnails/${entry.sha}.webp`;
       return [{
-        name,
+        ...file,
         size: entry.size,
         sha: entry.sha,
-        date: bundledArchiveDate(name, entry.sha),
-        url: `/api/files/${encodeURIComponent(name)}?rev=${revision}`,
+        date: bundledArchiveDate(file.name, entry.sha),
+        url: `/api/files/${encodeArchivePath(path)}?rev=${revision}`,
         thumbnail: paths.has(thumbnail)
           ? `https://raw.githubusercontent.com/${archiveRepository}/${revision}/${thumbnail}`
           : undefined,
@@ -31,7 +32,7 @@ export async function GET() {
     // Bound requests on the public API if a large import bypasses the bundled index.
     const missingDates = files.filter((file) => !file.date).slice(0, 12);
     await Promise.allSettled(missingDates.map(async (file) => {
-      const query = new URLSearchParams({ path: `public/files/${file.name}`, sha: revision, per_page: "1" });
+      const query = new URLSearchParams({ path: `public/files/${archivePath(file.name, file.folder)}`, sha: revision, per_page: "1" });
       const history = await githubArchive<{ commit: { committer: { date: string } } }[]>(
         `commits?${query}`, { immutable: true },
       );

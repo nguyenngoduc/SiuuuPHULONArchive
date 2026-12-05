@@ -1,3 +1,5 @@
+import { archivePath, parseArchivePath } from "./archive";
+
 export const uploadPrefix = "archive/";
 export const maximumUploadSize = 512 * 1024 * 1024;
 
@@ -20,10 +22,16 @@ export function uploadContentType(name: string) {
 }
 
 export function parseUploadPath(pathname: string) {
-  const match = /^archive\/([a-f0-9-]{36})\/(thumbnail\.webp|original\/([^/\\]+))$/u.exec(pathname);
+  const match = /^archive\/([a-f0-9-]{36})\/(thumbnail\.webp|original\/(.+))$/u.exec(pathname);
   if (!match) return;
-  const name = match[3];
-  if (name && (name.length > 180 || /[\u0000-\u001f\u007f]/u.test(name))) return;
-  const contentType = name ? uploadContentType(name) : "image/webp";
-  if (contentType) return { id: match[1], name, contentType };
+  const id = match[1];
+  if (!match[3]) return { id, name: undefined, folder: undefined, contentType: "image/webp" };
+  const file = parseArchivePath(match[3]);
+  if (!file || file.name.length > 180) return;
+  const contentType = uploadContentType(file.name);
+  if (contentType) return { id, ...file, contentType };
+}
+
+export function uploadPath(id: string, name: string, folder?: string) {
+  return `archive/${id}/original/${archivePath(name, folder)}`;
 }
