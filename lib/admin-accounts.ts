@@ -8,7 +8,7 @@ export function normalizeAdminUsername(username: unknown) {
   return /^[a-z0-9][a-z0-9_.-]{2,39}$/u.test(login) ? login : undefined;
 }
 
-export async function allowAdminAttempt(request: Request, purpose: "login" | "registration") {
+export async function allowAdminAttempt(request: Request, purpose: "login" | "registration" | "reset-request" | "reset-confirm") {
   const connection = process.env.DATABASE_URL;
   const secret = process.env.AUTH_SECRET;
   if (!connection || !secret) return false;
@@ -19,7 +19,7 @@ export async function allowAdminAttempt(request: Request, purpose: "login" | "re
     ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim()
     : undefined;
   const bucket = createHmac("sha256", secret).update(`${purpose}:${ip ?? "unknown"}`).digest("hex");
-  const limit = purpose === "registration" ? 5 : 12;
+  const limit = purpose === "login" ? 12 : 5;
   const allowed = await sql`
     WITH cleanup AS (
       DELETE FROM archive_auth.login_limits WHERE expires_at <= now() AND bucket <> ${bucket}

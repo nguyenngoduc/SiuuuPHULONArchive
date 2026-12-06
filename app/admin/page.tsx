@@ -3,6 +3,7 @@ import { adminLogin, auth, canReviewAccess, signOut } from "@/auth";
 import { AdminUpload } from "./AdminUpload";
 import { AccessRequests } from "./AccessRequests";
 import { LoginForm } from "./LoginForm";
+import { PasswordResetForm } from "./PasswordResetForm";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Quản lý kho lưu trữ", robots: { index: false, follow: false } };
@@ -79,6 +80,7 @@ export default async function AdminPage({ searchParams }: {
                 <LoginForm provider="github" className="glass-card glass-card--nested grid min-w-0 content-start gap-4 p-4 sm:p-5" />
               )}
             </div>
+            {adminLogin.password && <PasswordResetForm />}
             {adminLogin.password && (
               <details className="mt-6 max-w-3xl border-t border-line pt-4"
                 open={access === "invalid" || access === "limited"}>

@@ -99,3 +99,31 @@ WHERE username = 'admin_moi';
 ```
 
 Giữ mật khẩu và chuỗi kết nối PostgreSQL ngoài Git. Trong SQL Editor chỉ nhập hash, tên đăng nhập và trạng thái tài khoản.
+
+## Quên mật khẩu trên web và Android
+
+Mở **Đăng nhập admin → Quên mật khẩu** trên web hoặc trong app. Nhập tên đăng nhập, bấm **Gửi mã**, rồi nhập mã trong email và mật khẩu mới. Mã dùng một lần và hết hạn sau 15 phút. Mật khẩu cũ được lưu dưới dạng hash scrypt một chiều.
+
+Để bật tính năng, chạy [db/admin-password-reset.sql](db/admin-password-reset.sql) trong Neon SQL Editor trên database dùng bởi `DATABASE_URL` của Vercel Production. Gán địa chỉ do chính chủ tài khoản kiểm soát, rồi triển khai lại với `RESEND_API_KEY`, `ARCHIVE_EMAIL_FROM`, `DATABASE_URL` và `AUTH_SECRET`.
+
+```sql
+UPDATE archive_auth.admin_users
+SET recovery_email = 'email-da-xac-minh@example.com'
+WHERE username = 'TEN_DANG_NHAP'
+RETURNING username, recovery_email;
+```
+
+### Đổi mật khẩu admin trực tiếp trên Neon
+
+1. Trong terminal ở thư mục gốc repo, chạy `npm run admin:hash` và nhập mật khẩu mới hai lần. Sao chép dòng bắt đầu bằng `scrypt-v1:`.
+2. Mở nhánh Neon bên dưới, vào **SQL Editor** và chọn database trùng với cấu hình `DATABASE_URL` của Vercel Production. [Mở nhánh Neon](https://console.neon.tech/app/projects/polished-boat-83625295/branches/br-flat-firefly-az0u6uke)
+3. Thay `HASH_MOI` và `TEN_DANG_NHAP` bằng giá trị thật, rồi chạy câu lệnh. Kết quả cần trả về đúng một dòng. Nếu kết quả rỗng, kiểm tra lại username và database trước khi thử lại.
+
+```sql
+UPDATE archive_auth.admin_users
+SET password_hash = 'HASH_MOI'
+WHERE username = 'TEN_DANG_NHAP'
+RETURNING username;
+```
+
+Thay đổi có hiệu lực ngay và kết thúc các phiên cũ của tài khoản. Sau đó đăng nhập lại bằng mật khẩu mới. Với tài khoản đăng nhập qua GitHub, dùng quy trình khôi phục tài khoản của GitHub.
